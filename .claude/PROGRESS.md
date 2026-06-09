@@ -15,10 +15,8 @@
 **DEVAM EDEN:** —
 
 **BOŞ:**
-- Yağmur şiddeti görsel iyileştirme (uzatılmış çizgiler)
-- Kaldırım yansımaları
 - Şemsiyeli figür silüeti
-- Kamera hareket pathları (approach, entry)
+- Kafe vitrin ışığı (approach Y-eksen yükselişi)
 - Buhar partikülleri
 - Barista animasyonu
 - Framer Motion menü kartları (gerçek içerikle)
@@ -29,21 +27,21 @@
 
 ## Son Oturum
 
-**Tarih:** 2026-06-09
+**Tarih:** 2026-06-09 (2. Oturum)
 
 **Yapılan:**
-- Next.js 16 docs okundu (App Router, Client Components gereksinimleri doğrulandı)
-- `lib/sceneConfig.ts` oluşturuldu — tüm sahneler, scroll aralıkları, renk paletleri
-- `components/Scene.tsx` oluşturuldu — Three.js WebGLRenderer, BufferGeometry rain, neon point lights, animate loop, fog geçişi
-- `components/ScrollManager.tsx` oluşturuldu — GSAP ScrollTrigger global tracker + per-scene pin, 7 sahne overlay (placeholder içerik), alt navigasyon noktaları
-- `app/page.tsx` güncellendi — Scene + ScrollManager bağlandı
-- `app/globals.css` güncellendi — dark tema, scrollbar stili
-- `app/layout.tsx` güncellendi — Türkçe metadata, tek font
+- `components/Scene.tsx` yeniden yazıldı:
+  - Rain `Points` → `LineSegments` (DROP_LENGTH=0.4, 6 float/damla)
+  - Reflektif zemin plane: `y=-3`, metalness=0.95, roughness=0.05 — indoor geçişte fade out
+  - Kamera approach animasyonu: `z: 5 → 1`, progress 0.14→0.28 boyunca lerp(0.08)
+  - Kamera `lookAt(0,-1,0)` ile dramatik çapraz damla açısı
+  - Rain sınırı `y < -3` (zemin seviyesi), başlangıç dağılımı `y: -2 to 14`
+- playwright dev dependency olarak eklendi (screenshot doğrulama için)
 
 **Sıradaki Oturumda:**
-1. `BACKLOG.md` → "Sahne 1 — Dışarısı" devam görevleri (yağmur çizgi, yansıma, figür)
-2. `components/Scene.tsx` içinde rain particle'ları `LineSegments` ile uzatılmış damlaya çevir
-3. Approach sahnesi için kamera forward animasyonu
+1. Şemsiyeli figür silüeti — `outside` sahnesi için basit geometri/sprite
+2. Approach Y eksen yükselişi — kamera kapıya yaklaşırken hafif yukarı (z↓ + y↑)
+3. Entry sahnesi — sıcak ışık patlaması geliştirme
 
 ---
 

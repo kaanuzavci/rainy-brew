@@ -17,14 +17,14 @@ Sahne sırasına göre düzenlenmiştir. Her görev tamamlandığında [x] işar
 ## Sahne 1 — Dışarısı (outside)
 - [x] Rain particle sistemi (BufferGeometry, 8000 nokta)
 - [x] Neon ışık efektleri (mavi, pembe, sıcak)
-- [ ] **Yağmur şiddeti ayarı** — partiküller gerçekçi damlalar gibi görünsün (uzatılmış çizgi)
-- [ ] **Kaldırım yansımaları** — alt plane mesh, neon renkler reflect
+- [x] **Yağmur şiddeti ayarı** — LineSegments ile uzatılmış damla (DROP_LENGTH=0.4)
+- [x] **Kaldırım yansımaları** — MeshStandardMaterial zemin plane (metalness 0.95), neon ışık reflect
 - [ ] **Şemsiyeli figür silüeti** — basit geometri veya sprite
 
 ## Sahne 2 — Yaklaşma (approach)
-- [ ] Sarı yağmurluklu müşteri hareketi — kamera ileri hareket animasyonu
+- [x] Kamera ileri hareket animasyonu — z: 5 → 1, progress 0.14→0.28 boyunca lerp
 - [ ] Kafe vitrin ışığı — sahne geçişinde sıcak ışık belirginleşir
-- [ ] "Kapıya doğru" scroll kamera path'i
+- [ ] "Kapıya doğru" scroll kamera path'i (Y ekseninde hafif yükseliş)
 
 ## Sahne 3 — İçeri Giriş (entry)
 - [ ] Kapı açılma animasyonu — Three.js mesh veya CSS 3D

@@ -9,13 +9,14 @@ interface SceneProps {
 }
 
 const RAIN_COUNT = 8000
+const DROP_LENGTH = 0.4
 
 export default function Scene({ scrollProgress }: SceneProps) {
   const mountRef = useRef<HTMLDivElement>(null)
   const rendererRef = useRef<THREE.WebGLRenderer | null>(null)
   const sceneRef = useRef<THREE.Scene | null>(null)
   const cameraRef = useRef<THREE.PerspectiveCamera | null>(null)
-  const rainRef = useRef<THREE.Points | null>(null)
+  const rainRef = useRef<THREE.LineSegments | null>(null)
   const frameRef = useRef<number>(0)
   const progressRef = useRef(0)
 
@@ -43,34 +44,53 @@ export default function Scene({ scrollProgress }: SceneProps) {
       0.1,
       100
     )
-    camera.position.set(0, 0, 5)
+    camera.position.set(0, 1, 5)
+    camera.lookAt(0, -1, 0)
     cameraRef.current = camera
 
-    // Rain particles
-    const positions = new Float32Array(RAIN_COUNT * 3)
+    // Rain as LineSegments — 2 vertices per drop (top + bottom)
+    const positions = new Float32Array(RAIN_COUNT * 6)
     const velocities = new Float32Array(RAIN_COUNT)
 
     for (let i = 0; i < RAIN_COUNT; i++) {
-      positions[i * 3] = (Math.random() - 0.5) * 30
-      positions[i * 3 + 1] = (Math.random() - 0.5) * 30
-      positions[i * 3 + 2] = (Math.random() - 0.5) * 20
+      const x = (Math.random() - 0.5) * 30
+      const y = Math.random() * 17 - 2
+      const z = (Math.random() - 0.5) * 20
+      positions[i * 6]     = x
+      positions[i * 6 + 1] = y
+      positions[i * 6 + 2] = z
+      positions[i * 6 + 3] = x
+      positions[i * 6 + 4] = y - DROP_LENGTH
+      positions[i * 6 + 5] = z
       velocities[i] = 0.04 + Math.random() * 0.06
     }
 
     const geometry = new THREE.BufferGeometry()
     geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3))
 
-    const material = new THREE.PointsMaterial({
-      color: 0x8899cc,
-      size: 0.04,
+    const material = new THREE.LineBasicMaterial({
+      color: 0x99aadd,
       transparent: true,
       opacity: 0.6,
-      sizeAttenuation: true,
     })
 
-    const rain = new THREE.Points(geometry, material)
+    const rain = new THREE.LineSegments(geometry, material)
     scene.add(rain)
     rainRef.current = rain
+
+    // Wet floor — reflects neon lights
+    const floorGeo = new THREE.PlaneGeometry(50, 50)
+    const floorMat = new THREE.MeshStandardMaterial({
+      color: 0x030306,
+      metalness: 0.95,
+      roughness: 0.05,
+      transparent: true,
+      opacity: 0.85,
+    })
+    const floor = new THREE.Mesh(floorGeo, floorMat)
+    floor.rotation.x = -Math.PI / 2
+    floor.position.y = -3
+    scene.add(floor)
 
     // Ambient neon lights for outdoor scene
     const ambientLight = new THREE.AmbientLight(0x111133, 0.5)
@@ -108,24 +128,28 @@ export default function Scene({ scrollProgress }: SceneProps) {
 
       // Update rain — slow down/stop indoors
       const rainIntensity = Math.max(0, 1 - (progress - 0.28) / 0.14)
-      const positions = geometry.attributes.position.array as Float32Array
+      const pos = geometry.attributes.position.array as Float32Array
 
       for (let i = 0; i < RAIN_COUNT; i++) {
-        positions[i * 3 + 1] -= velocities[i] * rainIntensity * 60 * delta
+        pos[i * 6 + 1] -= velocities[i] * rainIntensity * 60 * delta
+        pos[i * 6 + 4] = pos[i * 6 + 1] - DROP_LENGTH
 
-        if (positions[i * 3 + 1] < -15) {
-          positions[i * 3 + 1] = 15
-          positions[i * 3] = (Math.random() - 0.5) * 30
+        if (pos[i * 6 + 1] < -3) {
+          const nx = (Math.random() - 0.5) * 30
+          pos[i * 6]     = nx
+          pos[i * 6 + 1] = 14
+          pos[i * 6 + 3] = nx
+          pos[i * 6 + 4] = 14 - DROP_LENGTH
         }
       }
       geometry.attributes.position.needsUpdate = true
-      material.opacity = 0.15 + rainIntensity * 0.5
+      material.opacity = 0.1 + rainIntensity * 0.55
 
       // Crossfade background color
       const bg = new THREE.Color(currentScene.bgColor)
       renderer.setClearColor(bg, 1)
 
-      // Fog color transition
+      // Fog transition
       const fogColor = new THREE.Color(currentScene.fogColor)
       if (scene.fog instanceof THREE.FogExp2) {
         scene.fog.color.lerp(fogColor, 0.05)
@@ -136,9 +160,16 @@ export default function Scene({ scrollProgress }: SceneProps) {
       const indoorProgress = Math.max(0, Math.min(1, (progress - 0.28) / 0.14))
       warmLight.intensity = indoorProgress * 3
 
-      // Slight camera drift
+      // Floor fades out indoors
+      floorMat.opacity = 0.85 * (1 - indoorProgress)
+
+      // Camera: slight drift + approach animation
       camera.position.x = Math.sin(clock.elapsedTime * 0.1) * 0.2
       camera.position.y = Math.cos(clock.elapsedTime * 0.07) * 0.1
+
+      const approachT = Math.min(1, Math.max(0, (progress - 0.14) / 0.14))
+      const targetZ = 5 - approachT * 4  // 5 → 1 as approach progresses
+      camera.position.z += (targetZ - camera.position.z) * 0.08
 
       renderer.render(scene, camera)
     }
@@ -149,6 +180,8 @@ export default function Scene({ scrollProgress }: SceneProps) {
       window.removeEventListener('resize', onResize)
       geometry.dispose()
       material.dispose()
+      floorGeo.dispose()
+      floorMat.dispose()
       renderer.dispose()
       if (mount.contains(renderer.domElement)) {
         mount.removeChild(renderer.domElement)
